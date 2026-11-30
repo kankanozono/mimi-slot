@@ -1,0 +1,1380 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>MiMiProduction SLOT</title>
+<style>
+  :root {
+    --cell-size: clamp(78px, 23.5vw, 106px);
+    --pink-bg: #ffeef4;
+    --pink-light: #fff7fa;
+    --pink-main: #ff7eb3;
+    --pink-deep: #e84a8a;
+    --gold: #ffd54f;
+    --gold-deep: #ff9800;
+    --text-dark: #5c3a47;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    min-height: 100dvh;
+    background: radial-gradient(circle at top, #fff5f9 0%, #ffdbe8 100%);
+    font-family: "Hiragino Maru Gothic ProN", "Rounded Mplus 1c", "Yu Gothic", sans-serif;
+    color: var(--text-dark);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow-x: hidden;
+  }
+
+  /* 消灯演出用暗転オーバーレイ */
+  #blackout-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 3, 12, 0.94);
+    z-index: 40;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+  }
+  #blackout-overlay.active {
+    opacity: 1;
+  }
+
+  /* 筐体本体 */
+  .cabinet {
+    position: relative;
+    width: min(94vw, 410px);
+    background: linear-gradient(180deg, #fff9fc 0%, #ffe3ee 100%);
+    border: 4px solid #ffffff;
+    border-radius: 32px;
+    box-shadow:
+      0 14px 34px rgba(232, 74, 138, 0.22),
+      inset 0 0 0 2px #ffc2d9;
+    padding: 14px 14px 18px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+
+  /* ガタッフリーズ揺れアニメーション */
+  @keyframes freezeJolt {
+    0%   { transform: translate(0, 0) rotate(0deg); }
+    20%  { transform: translate(-5px, 3px) rotate(-0.8deg); }
+    45%  { transform: translate(5px, -2px) rotate(0.7deg); }
+    70%  { transform: translate(-3px, 2px) rotate(-0.4deg); }
+    100% { transform: translate(0, 0) rotate(0deg); }
+  }
+  .cabinet.is-freeze-jolt {
+    animation: freezeJolt 0.18s ease-out;
+  }
+
+  /* トップステータスバー（メダル＆プレミア3種進捗） */
+  .top-bar {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .medal-box {
+    background: #ffffff;
+    border: 2px solid #ffc2d9;
+    border-radius: 999px;
+    padding: 5px 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    box-shadow: 0 3px 8px rgba(232, 74, 138, 0.12);
+    flex-shrink: 0;
+  }
+  .medal-label {
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--pink-deep);
+    letter-spacing: 0.05em;
+  }
+  .medal-count {
+    font-size: 16px;
+    font-weight: 900;
+    color: #3d242e;
+    min-width: 34px;
+    text-align: right;
+  }
+
+  /* プレミア3種トラッカー */
+  .premier-tracker {
+    background: #ffffff;
+    border: 2px solid #ffc2d9;
+    border-radius: 999px;
+    padding: 4px 10px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 10.5px;
+    font-weight: 800;
+    color: var(--text-dark);
+    box-shadow: 0 3px 8px rgba(232, 74, 138, 0.12);
+    transition: all 0.35s ease;
+  }
+  .premier-tracker.completed {
+    background: linear-gradient(135deg, #fff6cc 0%, #ffd54f 50%, #ffb300 100%);
+    border-color: #ff8f00;
+    color: #5a2d00;
+    box-shadow: 0 0 14px rgba(255, 193, 7, 0.65);
+  }
+  .tracker-dots {
+    display: inline-flex;
+    gap: 3px;
+  }
+  .tracker-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #f0d5e0;
+    border: 1px solid #d8a7bc;
+    transition: all 0.25s ease;
+  }
+  .tracker-dot.unlocked {
+    background: #ff4081;
+    border-color: #c2185b;
+    box-shadow: 0 0 6px #ff4081;
+  }
+  .premier-tracker.completed .tracker-dot.unlocked {
+    background: #fff;
+    border-color: #e65100;
+    box-shadow: 0 0 6px #fff;
+  }
+
+  /* タイトルプレート */
+  .title-plate {
+    width: 100%;
+    background: #ffffff;
+    border: 2px solid #ffc2d9;
+    border-radius: 999px;
+    padding: 6px 14px;
+    text-align: center;
+    font-size: 15px;
+    font-weight: 900;
+    color: var(--pink-deep);
+    letter-spacing: 0.04em;
+    box-shadow: 0 4px 10px rgba(232, 74, 138, 0.12);
+    position: relative;
+  }
+  .title-plate::before,
+  .title-plate::after {
+    content: "🎀";
+    font-size: 14px;
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+  }
+  .title-plate::before { left: 10px; }
+  .title-plate::after  { right: 10px; }
+
+  /* リールウィンドウ */
+  .reel-frame {
+    position: relative;
+    width: calc(var(--cell-size) * 3 + 20px);
+    height: calc(var(--cell-size) * 3 + 16px);
+    background: #ffffff;
+    border: 4px solid #ffd1e3;
+    border-radius: 22px;
+    padding: 6px 8px;
+    box-shadow:
+      inset 0 4px 12px rgba(232, 74, 138, 0.12),
+      0 6px 16px rgba(232, 74, 138, 0.14);
+    overflow: hidden;
+  }
+
+  .reels-container {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    height: 100%;
+    gap: 2px;
+  }
+
+  .reel-col {
+    position: relative;
+    width: var(--cell-size);
+    height: calc(var(--cell-size) * 3);
+    overflow: hidden;
+    border-left: 1px dashed #f5c6d8;
+    border-right: 1px dashed #f5c6d8;
+    background: #fffcfd;
+  }
+  .reel-col:first-child { border-left: none; }
+  .reel-col:last-child  { border-right: none; }
+
+  .reel-strip {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    will-change: transform;
+  }
+
+  .symbol-cell {
+    width: var(--cell-size);
+    height: var(--cell-size);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px;
+  }
+
+  .symbol-card {
+    width: 100%;
+    height: 100%;
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: calc(var(--cell-size) * 0.44);
+    font-weight: 900;
+    color: #ffffff;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.12);
+    overflow: hidden;
+    position: relative;
+  }
+  .symbol-card img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  /* 図柄カラー（画像読み込み前の背景・フォールバック用） */
+  .sym-1 { background: linear-gradient(135deg, #ff6b9d 0%, #ff3d7f 100%); }
+  .sym-2 { background: linear-gradient(135deg, #ff9ebb 0%, #ff6b9d 100%); }
+  .sym-3 { background: linear-gradient(135deg, #ffb74d 0%, #ff9800 100%); }
+  .sym-4 { background: linear-gradient(135deg, #ba68c8 0%, #8e24aa 100%); }
+  .sym-5 { background: linear-gradient(135deg, #4db6ac 0%, #00897b 100%); }
+  .sym-6 { background: linear-gradient(135deg, #4fc3f7 0%, #0288d1 100%); }
+  .sym-7 { background: linear-gradient(135deg, #ffd54f 0%, #ffa000 100%); }
+  .sym-hisoka { background: #1a0b2e; border: 2px solid #ffd54f; }
+
+  /* 当たりラインハイライト */
+  .win-flash {
+    animation: cellPulse 0.45s infinite alternate;
+  }
+  @keyframes cellPulse {
+    from { transform: scale(1); filter: brightness(1); }
+    to   { transform: scale(1.06); filter: brightness(1.22); }
+  }
+
+  /* 中央メッセージ（襲来カットイン・もういっかい・コンプリート祝い等） */
+  #center-msg {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 240, 246, 0.92);
+    z-index: 25;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+    text-align: center;
+    padding: 12px;
+  }
+  #center-msg.show {
+    opacity: 1;
+  }
+  #center-msg img {
+    max-width: 78%;
+    max-height: 62%;
+    border-radius: 16px;
+    border: 3px solid #ff4081;
+    box-shadow: 0 6px 18px rgba(232, 74, 138, 0.35);
+    margin-bottom: 8px;
+    object-fit: cover;
+  }
+  #center-msg.kohanao-cutin {
+    padding: 0;
+    background: #140810;
+  }
+  #center-msg.kohanao-cutin img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: 100%;
+    max-height: 100%;
+    border-radius: 0;
+    border: none;
+    box-shadow: none;
+    margin-bottom: 0;
+    object-fit: cover;
+  }
+  #center-msg.kohanao-cutin .msg-text {
+    position: relative;
+    z-index: 2;
+    margin-top: auto;
+    margin-bottom: 14px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.88);
+    font-size: 16px;
+  }
+  #center-msg .msg-text {
+    font-size: 20px;
+    font-weight: 900;
+    color: #d81b60;
+    text-shadow: 0 2px 0 #fff, 0 0 10px rgba(255, 64, 129, 0.35);
+    line-height: 1.35;
+  }
+  #center-msg.complete-celebration {
+    background: radial-gradient(circle, rgba(255, 250, 224, 0.96) 0%, rgba(255, 224, 130, 0.95) 100%);
+  }
+  #center-msg.complete-celebration .msg-text {
+    font-size: 26px;
+    color: #d84315;
+    text-shadow: 0 2px 0 #fff, 0 0 16px rgba(255, 193, 7, 0.9);
+    animation: completeBounce 0.55s ease infinite alternate;
+  }
+  @keyframes completeBounce {
+    from { transform: scale(0.96); }
+    to   { transform: scale(1.06); }
+  }
+
+  /* ストップボタン群 */
+  .stop-row {
+    width: 100%;
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    padding: 2px 6px;
+  }
+  .stop-btn {
+    width: clamp(54px, 16vw, 66px);
+    height: clamp(54px, 16vw, 66px);
+    border-radius: 50%;
+    border: 4px solid #ffffff;
+    background: radial-gradient(circle at 30% 30%, #fff0f6 0%, #f8bbd0 100%);
+    box-shadow:
+      0 5px 12px rgba(232, 74, 138, 0.25),
+      inset 0 2px 5px rgba(255, 255, 255, 0.9);
+    cursor: pointer;
+    transition: transform 0.08s ease, background 0.15s ease;
+  }
+  .stop-btn.active {
+    background: radial-gradient(circle at 30% 30%, #ff80ab 0%, #e91e63 100%);
+    box-shadow:
+      0 6px 14px rgba(233, 30, 99, 0.42),
+      inset 0 2px 6px rgba(255, 255, 255, 0.65);
+  }
+  .stop-btn:active:not(:disabled) {
+    transform: scale(0.92);
+  }
+  .stop-btn:disabled {
+    cursor: default;
+    opacity: 0.78;
+  }
+
+  /* 下部コントロール（SPINボタン＆MiMiランプ） */
+  .bottom-deck {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 2px 4px 0;
+  }
+
+  .spin-btn {
+    flex: 1;
+    height: 54px;
+    border-radius: 999px;
+    border: 3px solid #ffffff;
+    background: linear-gradient(180deg, #ffe082 0%, #ffb300 100%);
+    color: #5d3a00;
+    font-size: 16px;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    box-shadow:
+      0 6px 14px rgba(255, 160, 0, 0.35),
+      inset 0 2px 4px rgba(255, 255, 255, 0.8);
+    cursor: pointer;
+    transition: transform 0.08s ease, filter 0.15s ease;
+  }
+  .spin-btn.free-spin {
+    background: linear-gradient(180deg, #a5d6a7 0%, #43a047 100%);
+    color: #ffffff;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  }
+  .spin-btn:active:not(:disabled) {
+    transform: scale(0.96);
+  }
+  .spin-btn:disabled {
+    filter: grayscale(0.35);
+    opacity: 0.75;
+    cursor: default;
+  }
+
+  /* MiMiランプ（消灯演出時も最前面で光る） */
+  .mimi-lamp {
+    position: relative;
+    z-index: 50;
+    width: 96px;
+    height: 64px;
+    background: #eef1f7;
+    clip-path: polygon(
+      50% 0%, 64% 16%, 88% 8%, 84% 32%, 100% 48%,
+      84% 66%, 90% 90%, 65% 84%, 50% 100%,
+      35% 84%, 10% 90%, 16% 66%, 0% 48%,
+      16% 32%, 12% 8%, 36% 16%
+    );
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    font-weight: 900;
+    color: #9aa5b8;
+    transition: all 0.2s ease;
+    flex-shrink: 0;
+  }
+  .mimi-lamp.lit {
+    background: radial-gradient(circle, #ffffff 0%, #ff4081 58%, #ffea00 100%);
+    color: #ffffff;
+    text-shadow: 0 0 8px #ff1744, 0 0 16px #ffea00;
+    filter: drop-shadow(0 0 16px #ff4081) drop-shadow(0 0 28px #ffd740);
+    animation: lampGlow 0.38s infinite alternate;
+  }
+  @keyframes lampGlow {
+    from { transform: scale(1); }
+    to   { transform: scale(1.09); }
+  }
+
+  /* ヒソカ全画面オーバーレイ（4秒演出＋左から右へ金文字ワイプ） */
+  #hisoka-overlay {
+    position: fixed;
+    inset: 0;
+    background: #000000;
+    z-index: 90;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s ease;
+  }
+  #hisoka-overlay.active {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  #hisoka-overlay img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .hisoka-telop {
+    position: absolute;
+    bottom: 14%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: 92vw;
+    font-size: clamp(24px, 6.8vw, 40px);
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    background: linear-gradient(180deg, #fff9c4 0%, #ffd54f 45%, #ff8f00 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.95)) drop-shadow(0 0 14px rgba(255, 213, 79, 0.85));
+    white-space: nowrap;
+    clip-path: inset(0 100% 0 0);
+  }
+  #hisoka-overlay.active .hisoka-telop {
+    animation: hisokaWipe 2.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  @keyframes hisokaWipe {
+    0%   { clip-path: inset(0 100% 0 0); }
+    100% { clip-path: inset(0 0% 0 0); }
+  }
+
+  /* 当たり・ボーナスバナー */
+  #win-banner {
+    position: fixed;
+    inset: 0;
+    background: rgba(45, 16, 30, 0.68);
+    z-index: 80;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+  }
+  #win-banner.active {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .banner-card {
+    width: min(86vw, 340px);
+    background: linear-gradient(180deg, #fff9fc 0%, #ffe0ec 100%);
+    border: 4px solid #ffd54f;
+    border-radius: 28px;
+    padding: 24px 18px;
+    text-align: center;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.38);
+  }
+  .banner-title {
+    font-size: 24px;
+    font-weight: 900;
+    color: #e91e63;
+    margin-bottom: 8px;
+  }
+  .banner-payout {
+    font-size: 32px;
+    font-weight: 900;
+    color: #ff8f00;
+    text-shadow: 0 2px 0 #fff;
+    margin-bottom: 16px;
+  }
+  .banner-close-btn {
+    background: linear-gradient(180deg, #ff80ab 0%, #e91e63 100%);
+    color: #ffffff;
+    border: none;
+    border-radius: 999px;
+    padding: 10px 28px;
+    font-size: 15px;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(233, 30, 99, 0.35);
+  }
+</style>
+</head>
+<body>
+
+<div id="blackout-overlay"></div>
+
+<div class="cabinet" id="cabinet">
+  <div class="top-bar">
+    <div class="medal-box">
+      <span class="medal-label">MEDAL</span>
+      <span class="medal-count" id="medal-count">100</span>
+    </div>
+    <div class="premier-tracker" id="premier-tracker">
+      <span id="tracker-text">プレミア演出3種類 0/3</span>
+      <span class="tracker-dots">
+        <span class="tracker-dot" id="dot-hisoka" title="ヒソカ降臨"></span>
+        <span class="tracker-dot" id="dot-blackout" title="消灯ランプ"></span>
+        <span class="tracker-dot" id="dot-freeze" title="5秒フリーズ"></span>
+      </span>
+    </div>
+  </div>
+
+  <div class="title-plate">♡ MiMiProduction ♡</div>
+
+  <div class="reel-frame">
+    <div class="reels-container" id="reels-container">
+      <div class="reel-col"><div class="reel-strip" id="strip-0"></div></div>
+      <div class="reel-col"><div class="reel-strip" id="strip-1"></div></div>
+      <div class="reel-col"><div class="reel-strip" id="strip-2"></div></div>
+    </div>
+
+    <div id="center-msg">
+      <img id="center-msg-img" src="" alt="" style="display:none;" />
+      <div class="msg-text" id="center-msg-text"></div>
+    </div>
+  </div>
+
+  <div class="stop-row">
+    <button class="stop-btn" id="stop-0" disabled aria-label="左リール停止"></button>
+    <button class="stop-btn" id="stop-1" disabled aria-label="中リール停止"></button>
+    <button class="stop-btn" id="stop-2" disabled aria-label="右リール停止"></button>
+  </div>
+
+  <div class="bottom-deck">
+    <button class="spin-btn" id="spin-btn">SPIN START!</button>
+    <div class="mimi-lamp" id="mimi-lamp">MiMi</div>
+  </div>
+</div>
+
+<!-- ヒソカ全画面演出 -->
+<div id="hisoka-overlay">
+  <img src="ヒソカ.jpg" alt="ヒソカ" />
+  <div class="hisoka-telop">君は踊り狂って死ぬ</div>
+</div>
+
+<!-- 当たり・ボーナスバナー -->
+<div id="win-banner">
+  <div class="banner-card">
+    <div class="banner-title" id="banner-title">BIG BONUS!!</div>
+    <div class="banner-payout" id="banner-payout">+200 枚</div>
+    <button class="banner-close-btn" id="banner-close-btn">OK!</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  // ===== 基本設定 =====
+  const REEL_SPEEDS = [35, 35, 45]; // 左35 / 中35 / 右45
+  // 左・中リールには「2」を配置、右リールには「2」を配置しない
+  const REEL_STRIPS = [
+    ['7','1','3','6','3','6','4','2','6','3','6','1','5','6','3','6','2','4','6','3','6'],
+    ['3','1','6','2','3','7','6','2','3','4','6','2','3','7','6','2','3','4','6','2','5'],
+    ['6','1','4','7','3','6','5','7','3','6','5','7','3','6','5','7','3','6','5','7','3']
+  ];
+  const STRIP_REPEAT = 4;
+
+  // ===== 音声セットアップ =====
+  const sounds = {
+    normalBgm: new Audio('ららら.mp3'),
+    juggBgm:   new Audio('ジャグbgm.mp3'),
+    gako:      new Audio('ガコ.mp3'),
+    atari:     new Audio('あたり.mp3'),
+    hisoka:    new Audio('ヒソカ.mp3'),
+    hunter:    new Audio('ハンター.mp3'),
+    stop:      new Audio('停止.mp3'),
+    spin:      new Audio('スタート.mp3')
+  };
+  sounds.normalBgm.loop = true;
+  sounds.juggBgm.loop = true;
+  sounds.hunter.loop = true;
+
+  let currentBgm = null;
+  let hisokaSequenceActive = false;
+
+  sounds.hisoka.addEventListener('ended', () => {
+    if (!hisokaSequenceActive) return;
+    const anyReelSpinning = reelState.some(r => r.spinning);
+    if (anyReelSpinning) {
+      playBgm('hunter');
+    }
+  });
+
+  function playBgm(type) {
+    if (currentBgm === type) return;
+    stopAllBgm();
+    currentBgm = type;
+    const audio = sounds[type];
+    if (audio) {
+      audio.currentTime = 0;
+      audio.play().catch(() => {});
+    }
+  }
+
+  function stopAllBgm() {
+    ['normalBgm', 'juggBgm', 'hisoka', 'hunter'].forEach(key => {
+      sounds[key].pause();
+      sounds[key].currentTime = 0;
+    });
+    currentBgm = null;
+  }
+
+  function playSe(key) {
+    const audio = sounds[key];
+    if (!audio) return;
+    audio.currentTime = 0;
+    audio.play().catch(() => {});
+  }
+
+  // ===== ゲーム状態 =====
+  let medals = 100;
+  let isSpinning = false;
+  let isMeoshiMode = false;
+  let isHisokaMode = false;
+  let isBlackoutActive = false;
+  let isFreezeLocked = false;
+  let lampLit = false;
+  let freeSpinNext = false; // 333成立時の次回転コイン消費なしフラグ
+  let plannedRole = null;   // 今回の回転の抽選役 ('777'|'555'|'666'|'333'|'2_PAIR'|null)
+
+  const reelState = [0, 1, 2].map(col => ({
+    spinning: false,
+    pos: 0,
+    symbols: [...REEL_STRIPS[col]],
+    stoppedTopIdx: null
+  }));
+
+  // ===== プレミア3種達成管理 =====
+  const STORAGE_KEY = 'mimi_premier_unlocked_v1';
+  let unlockedPremiers = { hisoka: false, blackout: false, freeze: false };
+  let pendingCompleteCelebration = false;
+
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if (saved && typeof saved === 'object') {
+      unlockedPremiers = { ...unlockedPremiers, ...saved };
+    }
+  } catch (e) {}
+
+  function savePremierProgress() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(unlockedPremiers));
+    } catch (e) {}
+  }
+
+  function updatePremierTrackerUI() {
+    const count = Object.values(unlockedPremiers).filter(Boolean).length;
+    const tracker = document.getElementById('premier-tracker');
+    const text = document.getElementById('tracker-text');
+
+    document.getElementById('dot-hisoka').classList.toggle('unlocked', unlockedPremiers.hisoka);
+    document.getElementById('dot-blackout').classList.toggle('unlocked', unlockedPremiers.blackout);
+    document.getElementById('dot-freeze').classList.toggle('unlocked', unlockedPremiers.freeze);
+
+    if (count === 3) {
+      tracker.classList.add('completed');
+      text.textContent = 'プレミア演出3種類 3/3 コンプリート‼️';
+    } else {
+      tracker.classList.remove('completed');
+      text.textContent = `プレミア演出3種類 ${count}/3`;
+    }
+  }
+
+  function unlockPremier(type) {
+    if (unlockedPremiers[type]) return;
+    const beforeCount = Object.values(unlockedPremiers).filter(Boolean).length;
+    unlockedPremiers[type] = true;
+    savePremierProgress();
+    updatePremierTrackerUI();
+
+    const afterCount = Object.values(unlockedPremiers).filter(Boolean).length;
+    if (beforeCount < 3 && afterCount === 3) {
+      pendingCompleteCelebration = true;
+    }
+  }
+
+  // ===== DOM参照 =====
+  const cabinetEl       = document.getElementById('cabinet');
+  const medalEl         = document.getElementById('medal-count');
+  const spinBtn         = document.getElementById('spin-btn');
+  const stopBtns        = [
+    document.getElementById('stop-0'),
+    document.getElementById('stop-1'),
+    document.getElementById('stop-2')
+  ];
+  const strips          = [
+    document.getElementById('strip-0'),
+    document.getElementById('strip-1'),
+    document.getElementById('strip-2')
+  ];
+  const mimiLamp        = document.getElementById('mimi-lamp');
+  const blackoutOverlay = document.getElementById('blackout-overlay');
+  const hisokaOverlay   = document.getElementById('hisoka-overlay');
+  const centerMsg       = document.getElementById('center-msg');
+  const centerMsgImg    = document.getElementById('center-msg-img');
+  const centerMsgText   = document.getElementById('center-msg-text');
+  const winBanner       = document.getElementById('win-banner');
+  const bannerTitle     = document.getElementById('banner-title');
+  const bannerPayout    = document.getElementById('banner-payout');
+  const bannerCloseBtn  = document.getElementById('banner-close-btn');
+
+  // ===== セルサイズ取得・リール描画 =====
+  function getCellSize() {
+    const firstCell = document.querySelector('.symbol-cell');
+    if (firstCell && firstCell.offsetHeight > 0) {
+      return firstCell.offsetHeight;
+    }
+    return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cell-size')) || 90;
+  }
+
+  function buildReelStrip(colIdx, symbolList) {
+    reelState[colIdx].symbols = [...symbolList];
+    const strip = strips[colIdx];
+    strip.innerHTML = '';
+
+    for (let r = 0; r < STRIP_REPEAT; r++) {
+      symbolList.forEach(sym => {
+        const cell = document.createElement('div');
+        cell.className = 'symbol-cell';
+        const card = document.createElement('div');
+
+        if (sym === 'HISOKA') {
+          card.className = 'symbol-card sym-hisoka';
+          const img = document.createElement('img');
+          img.src = 'ヒソカ.jpg';
+          img.alt = 'ヒソカ';
+          card.appendChild(img);
+        } else {
+          card.className = `symbol-card sym-${sym}`;
+          const img = document.createElement('img');
+          img.src = `${sym}.jpg`;
+          img.alt = sym;
+          img.onerror = function() {
+            this.remove();
+            card.textContent = sym;
+          };
+          card.appendChild(img);
+        }
+        cell.appendChild(card);
+        strip.appendChild(cell);
+      });
+    }
+    updateStripTransform(colIdx);
+  }
+
+  function getNormalizedOffset(colIdx) {
+    const cellSize = getCellSize();
+    const totalLen = reelState[colIdx].symbols.length;
+    const cycleHeight = totalLen * cellSize;
+    return ((reelState[colIdx].pos % cycleHeight) + cycleHeight) % cycleHeight;
+  }
+
+  function updateStripTransform(colIdx) {
+    const cellSize = getCellSize();
+    const totalLen = reelState[colIdx].symbols.length;
+    const cycleHeight = totalLen * cellSize;
+    const offset = getNormalizedOffset(colIdx);
+    const translateY = offset - cycleHeight;
+    strips[colIdx].style.transform = `translate3d(0, ${translateY}px, 0)`;
+  }
+
+  function initAllReels(useHisoka = false) {
+    for (let i = 0; i < 3; i++) {
+      const list = useHisoka
+        ? Array(REEL_STRIPS[i].length).fill('HISOKA')
+        : [...REEL_STRIPS[i]];
+      reelState[i].pos = 0;
+      reelState[i].stoppedTopIdx = null;
+      buildReelStrip(i, list);
+    }
+  }
+
+  function updateMedals(diff) {
+    medals = Math.max(0, medals + diff);
+    medalEl.textContent = medals;
+  }
+
+  function syncSpinButtonLabel() {
+    if (freeSpinNext) {
+      spinBtn.textContent = 'もういっかい (0枚)';
+      spinBtn.classList.add('free-spin');
+    } else {
+      spinBtn.textContent = 'SPIN START!';
+      spinBtn.classList.remove('free-spin');
+    }
+  }
+
+  // ===== 演出ヘルパー =====
+  function showCenterMsg(text, imgSrc = null, duration = 2000, isComplete = false, isKohanao = false) {
+    centerMsgText.textContent = text;
+    if (imgSrc) {
+      centerMsgImg.src = imgSrc;
+      centerMsgImg.style.display = 'block';
+    } else {
+      centerMsgImg.style.display = 'none';
+    }
+    centerMsg.classList.toggle('complete-celebration', isComplete);
+    centerMsg.classList.toggle('kohanao-cutin', isKohanao);
+    centerMsg.classList.add('show');
+
+    if (duration > 0) {
+      setTimeout(() => {
+        centerMsg.classList.remove('show', 'complete-celebration', 'kohanao-cutin');
+      }, duration);
+    }
+  }
+
+  function igniteMimiLampAndEnterMeoshi() {
+    if (lampLit) return;
+    lampLit = true;
+    mimiLamp.classList.add('lit');
+    playSe('gako');
+
+    setTimeout(() => {
+      if (isBlackoutActive) {
+        blackoutOverlay.classList.remove('active');
+        isBlackoutActive = false;
+      }
+      isMeoshiMode = true;
+      playBgm('juggBgm');
+      showCenterMsg('目押しタイム‼️襲来🚨', 'こはなお.jpg', 2000, false, true);
+    }, 1000);
+  }
+
+  function triggerFiveSecondFreeze() {
+    isFreezeLocked = true;
+    unlockPremier('freeze');
+
+    stopBtns[1].disabled = true;
+    stopBtns[2].disabled = true;
+
+    cabinetEl.classList.remove('is-freeze-jolt');
+    void cabinetEl.offsetWidth;
+    cabinetEl.classList.add('is-freeze-jolt');
+
+    setTimeout(() => {
+      isFreezeLocked = false;
+      for (let i = 1; i < 3; i++) {
+        if (reelState[i].spinning) stopBtns[i].disabled = false;
+      }
+      igniteMimiLampAndEnterMeoshi();
+    }, 5000);
+  }
+
+  // ===== 役抽選（777/555: 2%, 666: 15%, 333: 15%, 左中2: 8%） =====
+  function drawSpinRole() {
+    const r = Math.random();
+    if (r < 0.02) {
+      return Math.random() < 0.5 ? '777' : '555';
+    } else if (r < 0.17) {
+      return '666';
+    } else if (r < 0.32) {
+      return '333';
+    } else if (r < 0.40) {
+      return '2_PAIR';
+    }
+    return null;
+  }
+
+  // ===== スピン開始 =====
+  function startSpin() {
+    if (isSpinning || isFreezeLocked) return;
+
+    if (winBanner.classList.contains('active')) {
+      winBanner.classList.remove('active');
+    }
+
+    hisokaSequenceActive = false;
+    if (currentBgm === 'hunter') {
+      stopAllBgm();
+    }
+
+    if (isHisokaMode) {
+      isHisokaMode = false;
+      initAllReels(false);
+    }
+
+    for (let i = 0; i < 3; i++) {
+      reelState[i].stoppedTopIdx = null;
+    }
+
+    if (freeSpinNext) {
+      freeSpinNext = false;
+      syncSpinButtonLabel();
+    } else {
+      if (medals < 3) {
+        medals = 100;
+        medalEl.textContent = medals;
+      }
+      updateMedals(-3);
+    }
+
+    document.querySelectorAll('.win-flash').forEach(el => el.classList.remove('win-flash'));
+
+    isSpinning = true;
+    spinBtn.disabled = true;
+
+    if (!isMeoshiMode) {
+      playBgm('normalBgm');
+    }
+    playSe('spin');
+
+    let selectedEvent = null;
+    if (!isMeoshiMode && !lampLit) {
+      const r = Math.random();
+      if (r < 0.03) {
+        selectedEvent = 'hisoka';
+      } else if (r < 0.06) {
+        selectedEvent = 'blackout';
+      }
+    }
+
+    if (selectedEvent === 'hisoka') {
+      plannedRole = null;
+      isHisokaMode = true;
+      hisokaSequenceActive = true;
+      unlockPremier('hisoka');
+      stopAllBgm();
+      sounds.hisoka.currentTime = 0;
+      sounds.hisoka.play().catch(() => {});
+      hisokaOverlay.classList.add('active');
+
+      beginReelsRotation(true);
+
+      setTimeout(() => {
+        hisokaOverlay.classList.remove('active');
+        initAllReels(true);
+        stopBtns.forEach(btn => {
+          btn.disabled = false;
+          btn.classList.add('active');
+        });
+      }, 4000);
+      return;
+    }
+
+    plannedRole = drawSpinRole();
+
+    if (selectedEvent === 'blackout') {
+      isBlackoutActive = true;
+      unlockPremier('blackout');
+      blackoutOverlay.classList.add('active');
+      beginReelsRotation(false);
+
+      setTimeout(() => {
+        igniteMimiLampAndEnterMeoshi();
+      }, 450);
+      return;
+    }
+
+    beginReelsRotation(false);
+  }
+
+  function beginReelsRotation(delayStopButtons) {
+    for (let i = 0; i < 3; i++) {
+      reelState[i].spinning = true;
+      stopBtns[i].disabled = delayStopButtons;
+      stopBtns[i].classList.toggle('active', !delayStopButtons);
+    }
+  }
+
+  // ===== 目押しモード引き込み計算（111 / 114 / 444 狙い） =====
+  function getMeoshiPullTopIdx(colIdx, currentTopIdx) {
+    const syms = reelState[colIdx].symbols;
+    const len = syms.length;
+    const maxPull = 4;
+
+    let targetSets = [['1', '4']];
+    if (colIdx === 1 && reelState[0].stoppedTopIdx !== null) {
+      const lLen = reelState[0].symbols.length;
+      const leftMid = reelState[0].symbols[(reelState[0].stoppedTopIdx + 1) % lLen];
+      if (leftMid === '1' || leftMid === '4') {
+        targetSets = [['1'], ['4']];
+      }
+    } else if (colIdx === 2 && reelState[0].stoppedTopIdx !== null && reelState[1].stoppedTopIdx !== null) {
+      const lLen = reelState[0].symbols.length;
+      const mLen = reelState[1].symbols.length;
+      const leftMid = reelState[0].symbols[(reelState[0].stoppedTopIdx + 1) % lLen];
+      const midMid  = reelState[1].symbols[(reelState[1].stoppedTopIdx + 1) % mLen];
+      if (leftMid === '1' && midMid === '1') {
+        targetSets = [['1', '4']];
+      } else if (leftMid === '4' && midMid === '4') {
+        targetSets = [['4']];
+      }
+    }
+
+    for (const targets of targetSets) {
+      for (let delta = 0; delta <= maxPull; delta++) {
+        for (const dir of [1, -1]) {
+          if (delta === 0 && dir === -1) continue;
+          const candidateTop = (currentTopIdx + dir * delta + len) % len;
+          const candidateMidSym = syms[(candidateTop + 1) % len];
+          if (targets.includes(candidateMidSym)) {
+            return candidateTop;
+          }
+        }
+      }
+    }
+    return currentTopIdx;
+  }
+
+  // ===== 抽選役に応じた中段ライン制御 =====
+  function getRolePullTopIdx(colIdx, currentTopIdx) {
+    if (!plannedRole) return currentTopIdx;
+    const syms = reelState[colIdx].symbols;
+    const len = syms.length;
+    const searchRange = 6;
+
+    let desiredMid = null;
+    if (plannedRole === '777') desiredMid = '7';
+    else if (plannedRole === '555') desiredMid = '5';
+    else if (plannedRole === '666') desiredMid = '6';
+    else if (plannedRole === '333') desiredMid = '3';
+    else if (plannedRole === '2_PAIR') {
+      if (colIdx === 0 || colIdx === 1) desiredMid = '2';
+      else return currentTopIdx;
+    }
+
+    if (!desiredMid) return currentTopIdx;
+
+    for (let delta = 0; delta <= searchRange; delta++) {
+      for (const dir of [1, -1]) {
+        if (delta === 0 && dir === -1) continue;
+        const candidateTop = (currentTopIdx + dir * delta + len) % len;
+        if (syms[(candidateTop + 1) % len] === desiredMid) {
+          return candidateTop;
+        }
+      }
+    }
+    return currentTopIdx;
+  }
+
+  // ===== リール停止処理 =====
+  function stopReel(colIdx) {
+    if (!reelState[colIdx].spinning || isFreezeLocked) return;
+
+    reelState[colIdx].spinning = false;
+    stopBtns[colIdx].disabled = true;
+    stopBtns[colIdx].classList.remove('active');
+    playSe('stop');
+
+    const cellSize = getCellSize();
+    const totalLen = reelState[colIdx].symbols.length;
+    const cycleHeight = totalLen * cellSize;
+    const offset = getNormalizedOffset(colIdx);
+    const visibleTopPx = (cycleHeight - offset) % cycleHeight;
+    let snappedTopIdx = Math.round(visibleTopPx / cellSize) % totalLen;
+
+    if (isMeoshiMode && !isHisokaMode) {
+      snappedTopIdx = getMeoshiPullTopIdx(colIdx, snappedTopIdx);
+    } else if (!isHisokaMode && plannedRole) {
+      snappedTopIdx = getRolePullTopIdx(colIdx, snappedTopIdx);
+    }
+
+    reelState[colIdx].stoppedTopIdx = snappedTopIdx;
+    const targetOffset = (cycleHeight - snappedTopIdx * cellSize) % cycleHeight;
+    reelState[colIdx].pos = targetOffset;
+    updateStripTransform(colIdx);
+
+    if (!reelState[0].spinning && !reelState[1].spinning && !reelState[2].spinning) {
+      hisokaSequenceActive = false;
+      if (currentBgm === 'hunter') {
+        stopAllBgm();
+      }
+    }
+
+    if (colIdx === 0 && !isHisokaMode && !isMeoshiMode && !lampLit && !isBlackoutActive) {
+      if (Math.random() < 0.04) {
+        triggerFiveSecondFreeze();
+        return;
+      }
+    }
+
+    if (!reelState[0].spinning && !reelState[1].spinning && !reelState[2].spinning) {
+      isSpinning = false;
+      spinBtn.disabled = false;
+      evaluateOutcome();
+    }
+  }
+
+  // ===== 3×3 出目取得＆役判定 =====
+  function getTopVisibleIndex(colIdx) {
+    if (reelState[colIdx].stoppedTopIdx !== null) {
+      return reelState[colIdx].stoppedTopIdx;
+    }
+    const cellSize = getCellSize();
+    const totalLen = reelState[colIdx].symbols.length;
+    const cycleHeight = totalLen * cellSize;
+    const offset = getNormalizedOffset(colIdx);
+    const visibleTopPx = (cycleHeight - offset) % cycleHeight;
+    return Math.round(visibleTopPx / cellSize) % totalLen;
+  }
+
+  function getVisibleGrid() {
+    const grid = [[], [], []];
+    for (let col = 0; col < 3; col++) {
+      const syms = reelState[col].symbols;
+      const len = syms.length;
+      const topIdx = getTopVisibleIndex(col);
+      for (let row = 0; row < 3; row++) {
+        grid[row][col] = syms[(topIdx + row) % len];
+      }
+    }
+    return grid;
+  }
+
+  function highlightCells(coords) {
+    coords.forEach(([row, col]) => {
+      const len = reelState[col].symbols.length;
+      const topIdx = getTopVisibleIndex(col);
+      const targetDomIndex = len * 2 + ((topIdx + row) % len);
+      const cards = strips[col].querySelectorAll('.symbol-card');
+      if (cards[targetDomIndex]) {
+        cards[targetDomIndex].classList.add('win-flash');
+      }
+    });
+  }
+
+  function isBigBonusCombo(s0, s1, s2) {
+    const combo = `${s0}${s1}${s2}`;
+    return combo === '111' || combo === '444';
+  }
+
+  function isRegularBonusCombo(s0, s1, s2) {
+    return `${s0}${s1}${s2}` === '114';
+  }
+
+  function evaluateOutcome() {
+    const grid = getVisibleGrid();
+    const currentRole = plannedRole;
+    plannedRole = null;
+
+    if (isHisokaMode) {
+      highlightCells([
+        [0,0],[0,1],[0,2],
+        [1,0],[1,1],[1,2],
+        [2,0],[2,1],[2,2]
+      ]);
+      triggerBonusWin('HISOKA JACKPOT!!', 200, true);
+      return;
+    }
+
+    const lines = [
+      [[0,0], [0,1], [0,2]],
+      [[1,0], [1,1], [1,2]],
+      [[2,0], [2,1], [2,2]],
+      [[0,0], [1,1], [2,2]],
+      [[2,0], [1,1], [0,2]]
+    ];
+
+    for (const line of lines) {
+      const s0 = grid[line[0][0]][line[0][1]];
+      const s1 = grid[line[1][0]][line[1][1]];
+      const s2 = grid[line[2][0]][line[2][1]];
+      if (isBigBonusCombo(s0, s1, s2)) {
+        highlightCells(line);
+        triggerBonusWin(`大当たり ${s0}${s1}${s2}!!`, 200, true);
+        return;
+      }
+    }
+
+    for (const line of lines) {
+      const s0 = grid[line[0][0]][line[0][1]];
+      const s1 = grid[line[1][0]][line[1][1]];
+      const s2 = grid[line[2][0]][line[2][1]];
+      if (isRegularBonusCombo(s0, s1, s2)) {
+        highlightCells(line);
+        triggerBonusWin('BONUS 114!!', 80, true);
+        return;
+      }
+    }
+
+    if (currentRole === '2_PAIR') {
+      const twoCoords = [];
+      for (let row = 0; row < 3; row++) {
+        if (grid[row][0] === '2') twoCoords.push([row, 0]);
+        if (grid[row][1] === '2') twoCoords.push([row, 1]);
+      }
+      if (twoCoords.length >= 2) {
+        highlightCells(twoCoords);
+        updateMedals(2);
+        igniteMimiLampAndEnterMeoshi();
+        return;
+      }
+    }
+
+    const horizLines = [
+      [[0,0], [0,1], [0,2]],
+      [[1,0], [1,1], [1,2]],
+      [[2,0], [2,1], [2,2]]
+    ];
+
+    for (const line of horizLines) {
+      const s0 = grid[line[0][0]][line[0][1]];
+      const s1 = grid[line[1][0]][line[1][1]];
+      const s2 = grid[line[2][0]][line[2][1]];
+      if (s0 === s1 && s1 === s2) {
+        highlightCells(line);
+
+        if (s0 === '7' || s0 === '5') {
+          updateMedals(14);
+          showCenterMsg(`${s0}${s0}${s0} +14枚!!`, null, 1500, false, false);
+          return;
+        }
+        if (s0 === '6') {
+          updateMedals(8);
+          showCenterMsg('666 +8枚!!', null, 1500, false, false);
+          return;
+        }
+        if (s0 === '3') {
+          freeSpinNext = true;
+          syncSpinButtonLabel();
+          showCenterMsg('もういっかい', null, 1600, false, false);
+          return;
+        }
+      }
+    }
+  }
+
+  function triggerBonusWin(title, payout, resetLampAfter) {
+    updateMedals(payout);
+    stopAllBgm();
+    playSe('atari');
+
+    if (resetLampAfter) {
+      isMeoshiMode = false;
+      lampLit = false;
+      mimiLamp.classList.remove('lit');
+    }
+
+    bannerTitle.textContent = title;
+    bannerPayout.textContent = `+${payout} 枚`;
+    winBanner.classList.add('active');
+  }
+
+  bannerCloseBtn.addEventListener('click', () => {
+    winBanner.classList.remove('active');
+    playBgm('normalBgm');
+
+    if (pendingCompleteCelebration) {
+      pendingCompleteCelebration = false;
+      setTimeout(() => {
+        showCenterMsg('コンプリート‼️', null, 3200, true, false);
+      }, 200);
+    }
+  });
+
+  // ===== アニメーションループ =====
+  let lastTime = performance.now();
+  function loop(now) {
+    const dt = (now - lastTime) / 16.67;
+    lastTime = now;
+
+    for (let i = 0; i < 3; i++) {
+      if (reelState[i].spinning) {
+        reelState[i].pos += REEL_SPEEDS[i] * dt;
+        updateStripTransform(i);
+      }
+    }
+    requestAnimationFrame(loop);
+  }
+
+  // ===== イベント登録 =====
+  spinBtn.addEventListener('click', () => startSpin());
+  stopBtns.forEach((btn, idx) => {
+    btn.addEventListener('click', () => stopReel(idx));
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Space') {
+      e.preventDefault();
+      if (!isSpinning && !winBanner.classList.contains('active')) {
+        startSpin();
+      } else if (isSpinning && !isFreezeLocked) {
+        const nextIdx = reelState.findIndex(r => r.spinning);
+        if (nextIdx !== -1 && !stopBtns[nextIdx].disabled) {
+          stopReel(nextIdx);
+        }
+      }
+    } else if (e.key === 'ArrowLeft' || e.key === '1') {
+      stopReel(0);
+    } else if (e.key === 'ArrowDown' || e.key === '2') {
+      stopReel(1);
+    } else if (e.key === 'ArrowRight' || e.key === '3') {
+      stopReel(2);
+    }
+  });
+
+  window.addEventListener('resize', () => {
+    for (let i = 0; i < 3; i++) {
+      updateStripTransform(i);
+    }
+  });
+
+  // 初期化
+  initAllReels(false);
+  updatePremierTrackerUI();
+  syncSpinButtonLabel();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
